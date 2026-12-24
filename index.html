@@ -116,8 +116,8 @@
       const site = document.getElementById("site").value;
       const status = document.getElementById("status");
 
-      if (!name || !action) {
-        status.textContent = "Please select both Employee Name and Action.";
+            if (!name || !action || !site) {
+        status.textContent = "Please select Employee Name, Action, and Work Location.";
         status.style.color = "#dc2626";
         return;
       }
