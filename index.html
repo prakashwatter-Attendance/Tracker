@@ -88,44 +88,78 @@
       }
     }
 
-    async function loadToday() {
+       async function loadToday() {
       const countEl = document.getElementById("entryCount");
       const listEl = document.getElementById("trackerList");
       try {
         const res = await fetch(`${SCRIPT_URL}?mode=today`);
         const data = await res.json();
         const entries = Array.isArray(data.entries) ? data.entries : [];
+        const allNames = Array.isArray(data.names) ? data.names : [];
 
-        if (countEl) countEl.textContent = String(entries.length);
+        // Keep only the latest entry per employee for today
+        const byName = new Map();
+        entries.forEach((item) => {
+          const key = String(item.name || "").trim();
+          if (key) byName.set(key, item);
+        });
+
+        const checkedIn = [];
+        const absent = [];
+        const leave = [];
+        const markedNames = new Set();
+
+        byName.forEach((item, name) => {
+          markedNames.add(name);
+          const st = String(item.status || "").trim().toLowerCase();
+          if (st === "absent") {
+            absent.push(name);
+          } else if (st === "leave") {
+            leave.push(name);
+          } else if (item.checkIn) {
+            checkedIn.push({ name, time: item.checkIn });
+          } else {
+            markedNames.delete(name);
+          }
+        });
+
+        const notCheckedIn = allNames.filter((n) => !markedNames.has(n));
+
+        if (countEl) countEl.textContent = String(checkedIn.length);
         if (!listEl) return;
 
-        if (entries.length === 0) {
-          listEl.textContent = "No entries recorded today.";
-          return;
-        }
+        const renderSection = (title, itemsHtml) => `
+          <div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px;">
+            <div style="font-weight:700;margin-bottom:4px;">${title}</div>
+            ${itemsHtml}
+          </div>
+        `;
 
-        listEl.innerHTML = entries.map((item) => {
-          const gpsHtml = item.gpsLink
-            ? `<a href="${escapeHtml(item.gpsLink)}" target="_blank" rel="noopener noreferrer">Open Map Pin</a>`
-            : "-";
-          return `
-            <div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px;">
-              <div><strong>Employee Name:</strong> ${escapeHtml(item.name || "-")}</div>
-              <div><strong>Status:</strong> ${escapeHtml(item.status || "-")}</div>
-              <div><strong>Timestamp:</strong> ${escapeHtml(item.timestamp || "-")}</div>
-              <div><strong>Check-In Time:</strong> ${escapeHtml(item.checkIn || "-")}</div>
-              <div><strong>Check-Out Time:</strong> ${escapeHtml(item.checkOut || "-")}</div>
-              <div><strong>Work Location:</strong> ${escapeHtml(item.workLocation || "-")}</div>
-              <div><strong>GPS Link:</strong> ${gpsHtml}</div>
-              <div><strong>Location Address:</strong> ${escapeHtml(item.address || "-")}</div>
-            </div>
-          `;
-        }).join("");
+        const checkedInHtml = checkedIn.length
+          ? checkedIn.map((x) => `<div>${escapeHtml(x.name)} — ${escapeHtml(x.time)}</div>`).join("")
+          : `<div>None</div>`;
+
+        const notCheckedInHtml = notCheckedIn.length
+          ? notCheckedIn.map((n) => `<div>${escapeHtml(n)}</div>`).join("")
+          : `<div>None</div>`;
+
+        const absentHtml = absent.length
+          ? absent.map((n) => `<div>${escapeHtml(n)}</div>`).join("")
+          : `<div>None</div>`;
+
+        const leaveHtml = leave.length
+          ? leave.map((n) => `<div>${escapeHtml(n)}</div>`).join("")
+          : `<div>None</div>`;
+
+        listEl.innerHTML =
+          renderSection(`Checked In (${checkedIn.length})`, checkedInHtml) +
+          renderSection(`Not Checked In (${notCheckedIn.length})`, notCheckedInHtml) +
+          renderSection(`Absent (${absent.length})`, absentHtml) +
+          renderSection(`Leave (${leave.length})`, leaveHtml);
       } catch {
         if (listEl) listEl.textContent = "Could not load today's tracking.";
       }
     }
-
     document.getElementById("submitBtn").addEventListener("click", async () => {
       const name = document.getElementById("name").value;
       const action = document.getElementById("action").value;
