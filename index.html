@@ -129,9 +129,36 @@
         await fetch(SCRIPT_URL, {
           method: "POST",
           mode: "no-cors",
-          body: JSON.stringify({ name, action, site })
+                const coords = await new Promise((resolve) => {
+        if (!navigator.geolocation) return resolve({ lat: "", lng: "" });
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: pos.coords.latitude.toFixed(6),
+            lng: pos.coords.longitude.toFixed(6)
+          }),
+          () => resolve({ lat: "", lng: "" }),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
         });
-        status.textContent = `Recorded: ${name} - ${action} (${site})`;
+              try {
+        const coords = await new Promise((resolve) => {
+          if (!navigator.geolocation) return resolve({ lat: "", lng: "" });
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve({
+              lat: pos.coords.latitude.toFixed(6),
+              lng: pos.coords.longitude.toFixed(6)
+            }),
+            () => resolve({ lat: "", lng: "" }),
+            { enableHighAccuracy: true, timeout: 10000 }
+          );
+        });
+
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify({ name, action, site, lat: coords.lat, lng: coords.lng })
+        });
         status.style.color = "#15803d";
         setTimeout(loadToday, 1200);
       } catch {
