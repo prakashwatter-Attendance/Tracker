@@ -321,64 +321,7 @@
       const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
       window.open(waUrl, "_blank");
     });
-  const session = hourIst < 14 ? "Morning" : "Evening";
-      const todayLabel = now.toLocaleDateString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      });
-
-            const checkedIn = [];
-      const notCheckedOut = [];
-      const absent = [];
-      const leave = [];
-      const markedNames = new Set();
-
-      byName.forEach((item, name) => {
-        markedNames.add(name);
-        const st = String(item.status || "").trim().toLowerCase();
-        if (st === "absent") {
-          absent.push(name);
-        } else if (st === "leave") {
-          leave.push(name);
-        } else if (item.checkIn) {
-          const outPart = session === "Evening" && item.checkOut ? ` | Out: ${item.checkOut}` : "";
-          checkedIn.push(`${name} — ${item.checkIn}${outPart}`);
-          if (!item.checkOut) {
-            notCheckedOut.push(`${name} (In: ${item.checkIn})`);
-          }
-        } else {
-          markedNames.delete(name);
-        }
-      });
-
-      const notCheckedIn = allNames.filter((n) => !markedNames.has(n));
-      const formatList = (arr) => (arr.length ? arr.map((x) => `- ${x}`) : ["- None"]);
-
-      const lines = [
-        `*${session} Attendance Report - ${todayLabel}*`,
-        "",
-        `*Checked In (${checkedIn.length}):*`,
-        ...formatList(checkedIn),
-        ...(session === "Evening"
-          ? [
-              "",
-              `*Not Checked Out (${notCheckedOut.length}):*`,
-              ...formatList(notCheckedOut)
-            ]
-          : []),
-        "",
-        `*Not Checked In (${notCheckedIn.length}):*`,
-        ...formatList(notCheckedIn),
-        "",
-        `*Absent (${absent.length}):*`,
-        ...formatList(absent),
-        "",
-        `*Leave (${leave.length}):*`,
-        ...formatList(leave)
-      ];
-              document.getElementById("hrSaveBtn").addEventListener("click", async () => {
+      document.getElementById("hrSaveBtn").addEventListener("click", async () => {
       const pin = document.getElementById("hrPin").value.trim();
       const name = document.getElementById("hrName").value.trim();
       const fixType = document.getElementById("hrFixType").value;
