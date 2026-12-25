@@ -65,6 +65,40 @@
     <div id="trackerList" style="margin-top:10px;font-size:14px;color:#374151;">Loading...</div>
   </div>
         <script>
+            <div class="card">
+    <details open>
+      <summary style="font-weight:700;cursor:pointer;">HR Correction (PIN Required)</summary>
+      <label for="hrPin">HR PIN *</label>
+      <input id="hrPin" type="password" inputmode="numeric" placeholder="Enter HR PIN" style="width:100%;padding:11px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" />
+
+      <label for="hrName">Employee Name *</label>
+      <select id="hrName"><option value="">Choose</option></select>
+
+      <label for="hrFixType">Correction *</label>
+      <select id="hrFixType">
+        <option value="present">Set Present / Fix Check-In</option>
+        <option value="absent">Set Absent</option>
+        <option value="leave">Set Leave</option>
+        <option value="clear_checkout">Clear Check-Out</option>
+        <option value="delete_today">Delete Today's Entry</option>
+      </select>
+
+      <label for="hrTime">Check-In Time (optional, e.g. 09:15 AM)</label>
+      <input id="hrTime" type="text" placeholder="09:15 AM" style="width:100%;padding:11px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" />
+
+      <label for="hrLocation">Work Location (optional)</label>
+      <select id="hrLocation">
+        <option value="">Keep existing</option>
+        <option value="Main Office">Main Office</option>
+        <option value="2nd Office">2nd Office</option>
+        <option value="Tank">Tank</option>
+        <option value="Client site">Client site</option>
+      </select>
+
+      <button id="hrSaveBtn" type="button" style="background:#b45309;color:#fff;">Apply HR Correction</button>
+      <div id="hrStatus" style="margin-top:10px;font-size:13px;font-weight:600;"></div>
+    </details>
+  </div>
     const SCRIPT_ID = "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE";
     const SCRIPT_URL = "https://" + "script." + "google." + "com/macros/s/" + SCRIPT_ID + "/exec";
         function escapeHtml(val) {
@@ -83,6 +117,9 @@
         const list = data.names || data.employees || [];
         sel.innerHTML = `<option value="">Choose</option>` +
           list.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+        const hrSel = document.getElementById("hrName");
+        if (hrSel) hrSel.innerHTML = sel.innerHTML;
+
       } catch {
         sel.innerHTML = `<option value="">Could not load names</option>`;
       }
