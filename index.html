@@ -64,13 +64,15 @@
     </div>
     <div id="trackerList" style="margin-top:10px;font-size:14px;color:#374151;">Loading...</div>
   </div>
-  <script>
-      const SCRIPT_ID = "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE";
+        <script>
+    const SCRIPT_ID = "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE";
     const SCRIPT_URL = "https://" + "script." + "google." + "com/macros/s/" + SCRIPT_ID + "/exec";
-    function escapeHtml(text) {
-      const div = document.createElement("div");
-      div.textContent = text;
-      return div.innerHTML;
+        function escapeHtml(val) {
+      return String(val || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     async function loadNames() {
@@ -78,35 +80,49 @@
       try {
         const res = await fetch(`${SCRIPT_URL}?mode=names`);
         const data = await res.json();
-        sel.innerHTML = '<option value="">Choose</option>' +
-          (data.names || []).map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+        const list = data.names || data.employees || [];
+        sel.innerHTML = `<option value="">Choose</option>` +
+          list.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
       } catch {
-        sel.innerHTML = '<option value="">Could not load names</option>';
+        sel.innerHTML = `<option value="">Could not load names</option>`;
       }
     }
 
     async function loadToday() {
-      const box = document.getElementById("trackerList");
-      const count = document.getElementById("entryCount");
+      const countEl = document.getElementById("entryCount");
+      const listEl = document.getElementById("trackerList");
       try {
         const res = await fetch(`${SCRIPT_URL}?mode=today`);
         const data = await res.json();
-        const entries = data.entries || [];
-        count.textContent = entries.length;
+        const entries = Array.isArray(data.entries) ? data.entries : [];
+
+        if (countEl) countEl.textContent = String(entries.length);
+        if (!listEl) return;
 
         if (entries.length === 0) {
-          box.textContent = "No entries recorded today.";
+          listEl.textContent = "No entries recorded today.";
           return;
         }
 
-        box.innerHTML = entries
-          .map(e => `<div class="row">
-            <strong>${escapeHtml(e.name)}</strong> — ${escapeHtml(e.action)} (${escapeHtml(e.site)})<br>
-            <span class="meta">${escapeHtml(e.time)}</span>
-          </div>`)
-          .join("");
+        listEl.innerHTML = entries.map((item) => {
+          const gpsHtml = item.gpsLink
+            ? `<a href="${escapeHtml(item.gpsLink)}" target="_blank" rel="noopener noreferrer">Open Map Pin</a>`
+            : "-";
+          return `
+            <div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px;">
+              <div><strong>Employee Name:</strong> ${escapeHtml(item.name || "-")}</div>
+              <div><strong>Status:</strong> ${escapeHtml(item.status || "-")}</div>
+              <div><strong>Timestamp:</strong> ${escapeHtml(item.timestamp || "-")}</div>
+              <div><strong>Check-In Time:</strong> ${escapeHtml(item.checkIn || "-")}</div>
+              <div><strong>Check-Out Time:</strong> ${escapeHtml(item.checkOut || "-")}</div>
+              <div><strong>Work Location:</strong> ${escapeHtml(item.workLocation || "-")}</div>
+              <div><strong>GPS Link:</strong> ${gpsHtml}</div>
+              <div><strong>Location Address:</strong> ${escapeHtml(item.address || "-")}</div>
+            </div>
+          `;
+        }).join("");
       } catch {
-        box.textContent = "Could not load today's entries.";
+        if (listEl) listEl.textContent = "Could not load today's tracking.";
       }
     }
 
@@ -116,7 +132,7 @@
       const site = document.getElementById("site").value;
       const status = document.getElementById("status");
 
-            if (!name || !action || !site) {
+      if (!name || !action || !site) {
         status.textContent = "Please select Employee Name, Action, and Work Location.";
         status.style.color = "#dc2626";
         return;
@@ -126,22 +142,6 @@
       status.style.color = "#374151";
 
       try {
-        await fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-                const coords = await new Promise((resolve) => {
-        if (!navigator.geolocation) return resolve({ lat: "", lng: "" });
-        navigator.geolocation.getCurrentPosition(
-          (pos) => resolve({
-            lat: pos.coords.latitude.toFixed(6),
-            lng: pos.coords.longitude.toFixed(6)
-          }),
-          () => resolve({ lat: "", lng: "" }),
-          { enableHighAccuracy: true, timeout: 10000 }
-        );
-      });
-        });
-              try {
         const coords = await new Promise((resolve) => {
           if (!navigator.geolocation) return resolve({ lat: "", lng: "" });
           navigator.geolocation.getCurrentPosition(
@@ -159,6 +159,7 @@
           mode: "no-cors",
           body: JSON.stringify({ name, action, site, lat: coords.lat, lng: coords.lng })
         });
+        status.textContent = `Recorded: ${name} - ${action} (${site})`;
         status.style.color = "#15803d";
         setTimeout(loadToday, 1200);
       } catch {
@@ -170,13 +171,39 @@
     document.getElementById("refreshBtn").addEventListener("click", loadToday);
 
     document.getElementById("waBtn").addEventListener("click", async () => {
-      const res = await fetch(`${SCRIPT_URL}?mode=summary`);
+      const res = await fetch(`${SCRIPT_URL}?mode=today`);
       const data = await res.json();
-      window.open(`https://wa.me{encodeURIComponent(data.summary)}`, "_blank");
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+
+      const todayLabel = new Date().toLocaleDateString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+
+      const lines = [`*Daily Attendance Status - ${todayLabel}*`, ""];
+      if (entries.length === 0) {
+        lines.push("No entries recorded today.");
+      } else {
+        entries.forEach((item, index) => {
+          lines.push(
+            `${index + 1}. *${item.name || "-"}*`,
+            `Status: ${item.status || "-"}`,
+            `Timestamp: ${item.timestamp || "-"}`,
+            `Check-In Time: ${item.checkIn || "-"}`,
+            `Check-Out Time: ${item.checkOut || "-"}`,
+            `Work Location: ${item.workLocation || "-"}`,
+            `GPS Link: ${item.gpsLink || "-"}`,
+            `Location Address: ${item.address || "-"}`,
+            ""
+          );
+        });
+      }
+
+      const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n").trim());
+      window.open(waUrl, "_blank");
     });
 
     loadNames();
     loadToday();
-  </script>
-</body>
-</html>
