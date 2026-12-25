@@ -310,6 +310,44 @@
       const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
       window.open(waUrl, "_blank");
    });
+              document.getElementById("hrSaveBtn").addEventListener("click", async () => {
+      const pin = document.getElementById("hrPin").value.trim();
+      const name = document.getElementById("hrName").value.trim();
+      const fixType = document.getElementById("hrFixType").value;
+      const customTime = document.getElementById("hrTime").value.trim();
+      const location = document.getElementById("hrLocation").value;
+      const hrStatus = document.getElementById("hrStatus");
+
+      if (!pin || !name) {
+        hrStatus.textContent = "Enter HR PIN and select Employee Name.";
+        hrStatus.style.color = "#dc2626";
+        return;
+      }
+
+      hrStatus.textContent = "Applying correction...";
+      hrStatus.style.color = "#374151";
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify({
+            mode: "hr_fix",
+            pin,
+            name,
+            fixType,
+            customTime,
+            location
+          })
+        });
+        hrStatus.textContent = `Request sent for ${name}. Refreshing list...`;
+        hrStatus.style.color = "#15803d";
+        setTimeout(loadToday, 1200);
+      } catch {
+        hrStatus.textContent = "Could not apply correction. Try again.";
+        hrStatus.style.color = "#dc2626";
+      }
+    });
     loadNames();
     loadToday();
   </script>
