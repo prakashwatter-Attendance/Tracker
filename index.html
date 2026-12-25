@@ -341,9 +341,51 @@
 
       const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
       window.open(waUrl, "_blank");
+    });    });
+
+    document.getElementById("pendingOutBtn").addEventListener("click", async () => {
+      const res = await fetch(`${SCRIPT_URL}?mode=today`);
+      const data = await res.json();
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+
+      const byName = new Map();
+      entries.forEach((item) => {
+        const key = String(item.name || "").trim();
+        if (key) byName.set(key, item);
+      });
+
+      const pendingOut = [];
+      byName.forEach((item, name) => {
+        const st = String(item.status || "").trim().toLowerCase();
+        if (st === "present" && item.checkIn && !item.checkOut) {
+          pendingOut.push(`${name} (Checked In: ${item.checkIn})`);
+        }
+      });
+
+      const todayLabel = new Date().toLocaleDateString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+
+      const lines = [
+        `*Pending Check-Out Reminder - ${todayLabel}*`,
+        "",
+        ...(pendingOut.length
+          ? [
+              "Checked in today but forgot to check out:",
+              ...pendingOut.map((item, i) => `${i + 1}. ${item}`),
+              "",
+              "Please complete your Check-Out:",
+              "https://github.io"
+            ]
+          : ["All checked-in staff have checked out today."])
+      ];
+
+      const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
+      window.open(waUrl, "_blank");
     });
-         window.open(waUrl, "_blank");
- });
  document.getElementById("hrSaveBtn").addEventListener("click", async () => {
       const pin = document.getElementById("hrPin").value.trim();
       const name = document.getElementById("hrName").value.trim();
