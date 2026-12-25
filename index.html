@@ -325,24 +325,11 @@
       }
 
       hrStatus.textContent = "Applying correction...";
-      hrStatus.style.color = "#374151";
-
-      try {
-        await fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          body: JSON.stringify({
-            mode: "hr_fix",
-            pin,
-            name,
-            fixType,
-            customTime,
-            location
-          })
-        });
-        hrStatus.textContent = `Request sent for ${name}. Refreshing list...`;
-        hrStatus.style.color = "#15803d";
-        setTimeout(loadToday, 1200);
+              document.getElementById("hrPin").value = "";
+        document.getElementById("hrName").value = "";
+        document.getElementById("hrTime").value = "";
+        document.getElementById("hrLocation").value = "";
+  setTimeout(loadToday, 1200);
       } catch {
         hrStatus.textContent = "Could not apply correction. Try again.";
         hrStatus.style.color = "#dc2626";
