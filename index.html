@@ -230,9 +230,29 @@
           mode: "no-cors",
           body: JSON.stringify({ name, action, site, lat: coords.lat, lng: coords.lng })
         });
-        status.textContent = `Recorded: ${name} - ${action} (${site})`;
+                const timeNow = new Date().toLocaleTimeString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true
+        });
+        const actLower = action.toLowerCase();
+        const confirmLabel =
+          actLower === "check-in" ? "You are Checked In — Confirmed" :
+          actLower === "check-out" ? "You are Checked Out — Confirmed" :
+          `${action} — Confirmed`;
+
+        status.textContent = `✓ ${confirmLabel} (${name} • ${site} • ${timeNow})`;
         status.style.color = "#15803d";
+        status.style.background = "#dcfce7";
+        status.style.padding = "10px 12px";
+        status.style.borderRadius = "8px";
+
+        document.getElementById("name").value = "";
+        document.getElementById("action").value = "";
+        document.getElementById("site").value = "";
         setTimeout(loadToday, 1200);
+
       } catch {
         status.textContent = "Could not save attendance. Check connection and try again.";
         status.style.color = "#dc2626";
