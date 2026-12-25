@@ -262,13 +262,8 @@
         year: "numeric"
       });
 
-      const byName = new Map();
-      entries.forEach((item) => {
-        const key = String(item.name || "").trim();
-        if (key) byName.set(key, item);
-      });
-
-      const checkedIn = [];
+            const checkedIn = [];
+      const notCheckedOut = [];
       const absent = [];
       const leave = [];
       const markedNames = new Set();
@@ -283,6 +278,9 @@
         } else if (item.checkIn) {
           const outPart = session === "Evening" && item.checkOut ? ` | Out: ${item.checkOut}` : "";
           checkedIn.push(`${name} — ${item.checkIn}${outPart}`);
+          if (!item.checkOut) {
+            notCheckedOut.push(`${name} (In: ${item.checkIn})`);
+          }
         } else {
           markedNames.delete(name);
         }
@@ -296,6 +294,13 @@
         "",
         `*Checked In (${checkedIn.length}):*`,
         ...formatList(checkedIn),
+        ...(session === "Evening"
+          ? [
+              "",
+              `*Not Checked Out (${notCheckedOut.length}):*`,
+              ...formatList(notCheckedOut)
+            ]
+          : []),
         "",
         `*Not Checked In (${notCheckedIn.length}):*`,
         ...formatList(notCheckedIn),
@@ -306,10 +311,6 @@
         `*Leave (${leave.length}):*`,
         ...formatList(leave)
       ];
-
-      const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
-      window.open(waUrl, "_blank");
-   });
               document.getElementById("hrSaveBtn").addEventListener("click", async () => {
       const pin = document.getElementById("hrPin").value.trim();
       const name = document.getElementById("hrName").value.trim();
