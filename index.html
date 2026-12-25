@@ -54,7 +54,8 @@
 
   <div class="card">
     <p class="sub" style="margin-bottom:8px;">Admin daily share</p>
-    <button id="waBtn" type="button">Share Today's Status on WhatsApp</button>
+    <button id="waBtn" type="button">Share Today's Status on WhatsApp</button>    
+    <button id="pendingOutBtn" type="button" style="background:#d97706;color:#fff;margin-top:8px;">Share Not Checked Out Reminder</button>
   </div>
 
   <div class="card">
@@ -341,7 +342,9 @@
       const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
       window.open(waUrl, "_blank");
     });
-      document.getElementById("hrSaveBtn").addEventListener("click", async () => {
+         window.open(waUrl, "_blank");
+ });
+ document.getElementById("hrSaveBtn").addEventListener("click", async () => {
       const pin = document.getElementById("hrPin").value.trim();
       const name = document.getElementById("hrName").value.trim();
       const fixType = document.getElementById("hrFixType").value;
