@@ -342,7 +342,7 @@
 
       const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
       window.open(waUrl, "_blank");
-    });    });
+    });    
 
     document.getElementById("pendingOutBtn").addEventListener("click", async () => {
       const res = await fetch(`${SCRIPT_URL}?mode=today`);
