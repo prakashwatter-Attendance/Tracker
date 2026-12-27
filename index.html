@@ -433,6 +433,13 @@
 loadNames();
     loadToday();
   </script>
+<script>
+  if (new URLSearchParams(window.location.search).get("admin") === "prakash2026") {
+    document.querySelectorAll(".adminOnly").forEach((el) => {
+      el.style.display = "block";
+    });
+  }
+</script>
 </body>
 </html>
 
