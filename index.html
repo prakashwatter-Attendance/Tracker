@@ -26,6 +26,14 @@
   </style>
 </head>
 <body>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js");
+    });
+  }
+</script>
+
   <div class="card">
     <h1>Staff Attendance TrackerV3</h1>
     <p class="sub">Prakash Water Suppliers and Building Materials</p>
