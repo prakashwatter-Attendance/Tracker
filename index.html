@@ -37,7 +37,27 @@
   <div class="card">
     <h1>Staff Attendance TrackerV3</h1>
     <p class="sub">Prakash Water Suppliers and Building Materials</p>
+    <button id="installBtn" type="button" style="display:none; background:#1E3A5F; color:#fff;">
+  Install Attendance App
+</button>
+<script>
+  let deferredPrompt;
+  const installBtn = document.getElementById("installBtn");
 
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = "block";
+  });
+
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = "none";
+  });
+</script>
     <label for="name">Employee Name *</label>
     <select id="name"><option value="">Loading names...</option></select>
 
