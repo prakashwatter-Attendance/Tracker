@@ -1,476 +1,315 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Staff Attendance TrackerV3</title>
-  <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1E3A5F">
-<link rel="apple-touch-icon" href="icon-192.png">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 440px; margin: 24px auto; padding: 0 16px; background: #f4f5f7; color: #1f2937; }
-    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 16px; }
-    h1 { font-size: 20px; margin: 0 0 4px; }
-    p.sub { font-size: 13px; color: #6b7280; margin: 0 0 16px; }
-    label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 6px; }
-    select, button { width: 100%; padding: 11px; font-size: 15px; border-radius: 8px; box-sizing: border-box; }
-    select { border: 1px solid #d1d5db; background: #fff; }
-    button { display: block; text-align: center; border: 0; font-weight: 600; cursor: pointer; margin-top: 16px; }
-    #submitBtn { background: #4f46e5; color: #fff; }
-    #waBtn { background: #16a34a; color: #fff; margin-top: 8px; }
-    #refreshBtn { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; background: #e5e7eb; color: #111827; }
-    #status { margin-top: 12px; font-size: 14px; font-weight: 600; }
-    .row { padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
-    .meta { font-size: 12px; color: #6b7280; }
-    .adminOnly { display: none; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 20px 14px; background: #F1F5F9; color: #0F172A; }
+    .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #FFFFFF; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { margin: 0 0 18px; font-size: 13px; color: #64748B; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+    select, button { width: 100%; padding: 11px 12px; border-radius: 8px; font-size: 14px; }
+    select { border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; }
+    button.primary { margin-top: 16px; border: none; background: #4F46E5; color: #FFFFFF; font-weight: 600; cursor: pointer; }
+    button.primary:disabled { opacity: 0.65; cursor: wait; }
+    .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
+    .msg.ok { display: block; background: #DCFCE7; color: #166534; }
+    .msg.err { display: block; background: #FEE2E2; color: #991B1B; }
+    .track-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .track-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .refresh-btn { width: auto; padding: 6px 12px; font-size: 12px; font-weight: 600; border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A; cursor: pointer; }
+    .group { border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+    .group:last-child { margin-bottom: 0; }
+    .group h3 { margin: 0; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+    .g-in h3 { background: #DBEAFE; color: #1E40AF; }
+    .g-duty h3 { background: #E0F2FE; color: #0369A1; }
+    .g-out h3 { background: #DCFCE7; color: #166534; }
+    .g-night h3 { background: #E0E7FF; color: #3730A3; }
+    .g-leave h3 { background: #FEF3C7; color: #92400E; }
+    .g-absent h3 { background: #FEE2E2; color: #991B1B; }
+    .list { margin: 0; padding: 6px 12px 10px; list-style: none; font-size: 13px; color: #334155; }
+    .list li { padding: 4px 0; border-bottom: 1px dashed #F1F5F9; }
+    .list li:last-child { border-bottom: none; }
+    .empty { font-size: 13px; color: #64748B; }
   </style>
 </head>
 <body>
-  <script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js");
-    });
-  }
-</script>
+  <div class="wrap">
+    <div class="card">
+      <h1>Staff Attendance TrackerV3</h1>
+      <p class="sub">Prakash Water Suppliers and Building Materials</p>
 
-  <div class="card">
-    <h1>Staff Attendance TrackerV3</h1>
-    <p class="sub">Prakash Water Suppliers and Building Materials</p>
-    <button id="installBtn" type="button" style="display:none; background:#1E3A5F; color:#fff;">
-  Install Attendance App
-</button>
-<script>
-  let deferredPrompt;
-  const installBtn = document.getElementById("installBtn");
-
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    installBtn.style.display = "block";
-  });
-
-  installBtn.addEventListener("click", async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    installBtn.style.display = "none";
-  });
-</script>
-    <label for="name">Employee Name *</label>
-    <select id="name"><option value="">Loading names...</option></select>
-
-    <label for="action">Action *</label>
-    <select id="action">
-      <option value="">Choose</option>
-      <option>Check-In</option>
-      <option>Check-Out</option>
-      <option>Leave</option>
-      <option>Night shift In</option>
-      <option>Night shift Out</option>
-    </select>
-
-        <label for="site">Work Location *</label>
-    <select id="site">
-      <option value="">Choose</option>
-      <option value="Main Office">Main Office</option>
-      <option value="2nd Office">2nd Office</option>
-      <option value="Tank">Tank</option>
-      <option value="Client site">Client site</option>
-    </select>
-
-    <button id="submitBtn" type="button">Verify My Attendance</button>
-    <div id="status"></div>
-  </div>
-
-  <div class="card adminOnly">
-    <p class="sub" style="margin-bottom:8px;">Admin daily share</p>
-    <button id="waBtn" type="button">Share Today's Status on WhatsApp</button>    
-    <button id="pendingOutBtn" type="button" style="background:#d97706;color:#fff;margin-top:8px;">Share Not Checked Out Reminder</button>
-  </div>
-
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong style="font-size:15px;">Today's Tracking (<span id="entryCount">0</span>)</strong>
-      <button id="refreshBtn" type="button">Refresh</button>
-    </div>
-    <div id="trackerList" style="margin-top:10px;font-size:14px;color:#374151;">Loading...</div>
-  </div>
-            <div class="card adminOnly">
-    <details open>
-      <summary style="font-weight:700;cursor:pointer;">HR Correction (PIN Required)</summary>
-      <label for="hrPin">HR PIN *</label>
-      <input id="hrPin" type="password" inputmode="numeric" placeholder="Enter HR PIN" style="width:100%;padding:11px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" />
-
-      <label for="hrName">Employee Name *</label>
-      <select id="hrName"><option value="">Choose</option></select>
-
-      <label for="hrFixType">Correction *</label>
-      <select id="hrFixType">
-        <option value="present">Set Present / Fix Check-In</option>
-        <option value="absent">Set Absent</option>
-        <option value="leave">Set Leave</option>
-        <option value="clear_checkout">Clear Check-Out</option>
-        <option value="delete_today">Delete Today's Entry</option>
+      <label for="employee">Employee Name *</label>
+      <select id="employee">
+        <option value="">Choose</option>
       </select>
 
-      <label for="hrTime">Check-In Time (optional, e.g. 09:15 AM)</label>
-      <input id="hrTime" type="text" placeholder="09:15 AM" style="width:100%;padding:11px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" />
+      <label for="action">Action *</label>
+      <select id="action">
+        <option value="">Choose</option>
+        <option value="Check-In">Check-In</option>
+        <option value="Check-Out">Check-Out</option>
+        <option value="Night Shift In">Night Shift In</option>
+        <option value="Night Shift Out">Night Shift Out</option>
+        <option value="Leave">Leave</option>
+      </select>
 
-      <label for="hrLocation">Work Location (optional)</label>
-      <select id="hrLocation">
-        <option value="">Keep existing</option>
+      <label for="site">Work Location *</label>
+      <select id="site">
+        <option value="">Choose</option>
         <option value="Main Office">Main Office</option>
         <option value="2nd Office">2nd Office</option>
         <option value="Tank">Tank</option>
         <option value="Client site">Client site</option>
       </select>
 
-      <button id="hrSaveBtn" type="button" style="background:#b45309;color:#fff;">Apply HR Correction</button>
-      <div id="hrStatus" style="margin-top:10px;font-size:13px;font-weight:600;"></div>
-    </details>
-  </div>  
+      <button id="submitBtn" class="primary" type="button">Verify My Attendance</button>
+      <div id="statusMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="track-head">
+        <h2 id="trackingTitle" class="track-title">Today's Tracking (0/0)</h2>
+        <button id="refreshBtn" class="refresh-btn" type="button">Refresh</button>
+      </div>
+
+      <div class="group g-in">
+        <h3 id="checkedInTitle">Came to Work (Total Checked In) (0)</h3>
+        <ul id="checkedInList" class="list"></ul>
+      </div>
+
+      <div class="group g-duty">
+        <h3 id="notCheckedOutTitle">Still Working (Not Checked Out) (0)</h3>
+        <ul id="notCheckedOutList" class="list"></ul>
+      </div>
+
+      <div class="group g-out">
+        <h3 id="checkedOutTitle">Finished Work (Checked Out) (0)</h3>
+        <ul id="checkedOutList" class="list"></ul>
+      </div>
+
+      <div class="group g-night">
+        <h3 id="nightShiftTitle">Night Shift (0)</h3>
+        <ul id="nightShiftList" class="list"></ul>
+      </div>
+
+      <div class="group g-leave">
+        <h3 id="leaveTitle">Leave (0)</h3>
+        <ul id="leaveList" class="list"></ul>
+      </div>
+
+      <div class="group g-absent">
+        <h3 id="absentTitle">Absent (0)</h3>
+        <ul id="absentList" class="list"></ul>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const SCRIPT_ID = "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE";
-    const SCRIPT_URL = "https://" + "script." + "google." + "com/macros/s/" + SCRIPT_ID + "/exec";
-        function escapeHtml(val) {
-      return String(val || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    const SCRIPT_URL = "https://google.com";
+
+    const employeeEl = document.getElementById("employee");
+    const actionEl = document.getElementById("action");
+    const siteEl = document.getElementById("site");
+    const submitBtn = document.getElementById("submitBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const statusMsg = document.getElementById("statusMsg");
+
+    function showMessage(text, isError) {
+      statusMsg.textContent = text;
+      statusMsg.className = "msg " + (isError ? "err" : "ok");
     }
 
-    async function loadNames() {
-      const sel = document.getElementById("name");
-      try {
-        const res = await fetch(`${SCRIPT_URL}?mode=names`);
-        const data = await res.json();
-        const list = data.names || data.employees || [];
-        sel.innerHTML = `<option value="">Choose</option>` +
-          list.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
-        const hrSel = document.getElementById("hrName");
-        if (hrSel) hrSel.innerHTML = sel.innerHTML;
+    function getTodayFallback() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      return dd + "-" + mm + "-" + d.getFullYear();
+    }
 
-      } catch {
-        sel.innerHTML = `<option value="">Could not load names</option>`;
+    function fillEmployeeDropdown(staffList) {
+      const current = employeeEl.value;
+      employeeEl.innerHTML = '<option value="">Choose</option>';
+      staffList.forEach(function (name) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        employeeEl.appendChild(opt);
+      });
+      if (current) employeeEl.value = current;
+    }
+
+    function renderGroup(titleId, listId, label, items) {
+      document.getElementById(titleId).textContent = label + " (" + items.length + ")";
+      const ul = document.getElementById(listId);
+      ul.innerHTML = "";
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = "None";
+        ul.appendChild(li);
+        return;
       }
+      items.forEach(function (text) {
+        const li = document.createElement("li");
+        li.textContent = text;
+        ul.appendChild(li);
+      });
     }
 
-       async function loadToday() {
-      const countEl = document.getElementById("entryCount");
-      const listEl = document.getElementById("trackerList");
-      try {
-        const res = await fetch(`${SCRIPT_URL}?mode=today`);
-        const data = await res.json();
-        const entries = Array.isArray(data.entries) ? data.entries : [];
-        const allNames = Array.isArray(data.names) ? data.names : [];
+    function formatEntry(rec, mode) {
+      const name = rec.name || rec.employeeName || "";
+      const inTime = rec.checkIn || rec.checkInTime || "";
+      const outTime = rec.checkOut || rec.checkOutTime || "";
+      const loc = rec.workLocation || rec.location || "";
+      const parts = [name];
+      if (mode === "out" && outTime) parts.push("Out " + outTime);
+      else if (mode === "night") {
+        if (outTime) parts.push("Out " + outTime);
+        else if (inTime) parts.push("In " + inTime);
+      } else if (inTime) {
+        parts.push(inTime);
+      }
+      if (loc) parts.push(loc);
+      return parts.join(" • ");
+    }
 
-        // Keep only the latest entry per employee for today
-        const byName = new Map();
-        entries.forEach((item) => {
-          const key = String(item.name || "").trim();
-          if (key) byName.set(key, item);
+    async function loadTracking() {
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "Loading...";
+      try {
+        const res = await fetch(SCRIPT_URL + "?t=" + Date.now(), { cache: "no-store" });
+        const data = await res.json();
+
+        const viewDate = data.date || getTodayFallback();
+        const staffList = Array.isArray(data.staff) ? data.staff : [];
+        fillEmployeeDropdown(staffList);
+
+        const records = Array.isArray(data.records) ? data.records : [];
+        const byKey = {};
+        records.forEach(function (rec) {
+          const n = String(rec.name || rec.employeeName || "").trim();
+          if (n) byKey[n.toLowerCase()] = rec;
         });
 
         const checkedIn = [];
-        const absent = [];
+        const notCheckedOut = [];
+        const checkedOut = [];
+        const nightShift = [];
         const leave = [];
-        const markedNames = new Set();
+        const absent = [];
 
-        byName.forEach((item, name) => {
-          markedNames.add(name);
-          const st = String(item.status || "").trim().toLowerCase();
-          if (st === "absent") {
+        staffList.forEach(function (name) {
+          const rec = byKey[name.toLowerCase()];
+          if (!rec) {
             absent.push(name);
-          } else if (st === "leave") {
+            return;
+          }
+          const st = String(rec.sheetStatus || rec.status || "").trim().toLowerCase();
+          const isNight = Boolean(rec.isNightShift) || st.indexOf("night") !== -1;
+          const hasOut = Boolean(rec.checkOut || rec.checkOutTime || st.indexOf("out") !== -1);
+
+          if (st === "leave") {
             leave.push(name);
-          } else if (item.checkIn) {
-            checkedIn.push({ name, time: item.checkIn });
+          } else if (st === "absent") {
+            absent.push(name);
+          } else if (isNight) {
+            nightShift.push(formatEntry(rec, "night"));
+          } else if (hasOut) {
+            checkedIn.push(formatEntry(rec, "in"));
+            checkedOut.push(formatEntry(rec, "out"));
           } else {
-            markedNames.delete(name);
+            checkedIn.push(formatEntry(rec, "in"));
+            notCheckedOut.push(formatEntry(rec, "in"));
           }
         });
 
-        const notCheckedIn = allNames.filter((n) => !markedNames.has(n));
+        const absentLabel = new Date().getHours() < 11 ? "Not Checked In / Absent" : "Absent";
+        const submittedCount = checkedIn.length + nightShift.length + leave.length;
+        document.getElementById("trackingTitle").textContent =
+          "Today's Tracking — " + viewDate + " (" + submittedCount + "/" + staffList.length + ")";
 
-        if (countEl) countEl.textContent = String(checkedIn.length);
-        if (!listEl) return;
-
-        const renderSection = (title, itemsHtml) => `
-          <div style="border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px;">
-            <div style="font-weight:700;margin-bottom:4px;">${title}</div>
-            ${itemsHtml}
-          </div>
-        `;
-
-        const checkedInHtml = checkedIn.length
-          ? checkedIn.map((x) => `<div>${escapeHtml(x.name)} — ${escapeHtml(x.time)}</div>`).join("")
-          : `<div>None</div>`;
-
-        const notCheckedInHtml = notCheckedIn.length
-          ? notCheckedIn.map((n) => `<div>${escapeHtml(n)}</div>`).join("")
-          : `<div>None</div>`;
-
-        const absentHtml = absent.length
-          ? absent.map((n) => `<div>${escapeHtml(n)}</div>`).join("")
-          : `<div>None</div>`;
-
-        const leaveHtml = leave.length
-          ? leave.map((n) => `<div>${escapeHtml(n)}</div>`).join("")
-          : `<div>None</div>`;
-
-        listEl.innerHTML =
-          renderSection(`Checked In (${checkedIn.length})`, checkedInHtml) +
-          renderSection(`Not Checked In (${notCheckedIn.length})`, notCheckedInHtml) +
-          renderSection(`Absent (${absent.length})`, absentHtml) +
-          renderSection(`Leave (${leave.length})`, leaveHtml);
-      } catch {
-        if (listEl) listEl.textContent = "Could not load today's tracking.";
-      }
-    }
-    document.getElementById("submitBtn").addEventListener("click", async () => {
-      const name = document.getElementById("name").value;
-      const action = document.getElementById("action").value;
-      const site = document.getElementById("site").value;
-      const status = document.getElementById("status");
-
-      if (!name || !action || !site) {
-        status.textContent = "Please select Employee Name, Action, and Work Location.";
-        status.style.color = "#dc2626";
-        return;
-      }
-
-      status.textContent = "Saving...";
-      status.style.color = "#374151";
-
-      try {
-        const coords = await new Promise((resolve) => {
-          if (!navigator.geolocation) return resolve({ lat: "", lng: "" });
-          navigator.geolocation.getCurrentPosition(
-            (pos) => resolve({
-              lat: pos.coords.latitude.toFixed(6),
-              lng: pos.coords.longitude.toFixed(6)
-            }),
-            () => resolve({ lat: "", lng: "" }),
-            { enableHighAccuracy: true, timeout: 10000 }
-          );
-        });
-
-        await fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          body: JSON.stringify({ name, action, site, lat: coords.lat, lng: coords.lng })
-        });
-                const timeNow = new Date().toLocaleTimeString("en-IN", {
-          timeZone: "Asia/Kolkata",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: true
-        });
-        const actLower = action.toLowerCase();
-        const confirmLabel =
-          actLower === "check-in" ? "You are Checked In — Confirmed" :
-          actLower === "check-out" ? "You are Checked Out — Confirmed" :
-          `${action} — Confirmed`;
-
-        status.textContent = `✓ ${confirmLabel} (${name} • ${site} • ${timeNow})`;
-        status.style.color = "#15803d";
-        status.style.background = "#dcfce7";
-        status.style.padding = "10px 12px";
-        status.style.borderRadius = "8px";
-
-        document.getElementById("name").value = "";
-        document.getElementById("action").value = "";
-        document.getElementById("site").value = "";
-        setTimeout(loadToday, 1200);
-
-      } catch {
-        status.textContent = "Could not save attendance. Check connection and try again.";
-        status.style.color = "#dc2626";
-      }
-    });
-
-    document.getElementById("refreshBtn").addEventListener("click", loadToday);
-        document.getElementById("waBtn").addEventListener("click", async () => {
-      const res = await fetch(`${SCRIPT_URL}?mode=today`);
-      const data = await res.json();
-      const entries = Array.isArray(data.entries) ? data.entries : [];
-      const allNames = Array.isArray(data.names) ? data.names : [];
-
-      const now = new Date();
-      const hourIst = Number(
-        now.toLocaleString("en-GB", {
-          timeZone: "Asia/Kolkata",
-          hour: "2-digit",
-          hour12: false
-        })
-      );
-      const session = hourIst < 14 ? "Morning" : "Evening";
-      const todayLabel = now.toLocaleDateString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      });
-
-      const byName = new Map();
-      entries.forEach((item) => {
-        const key = String(item.name || "").trim();
-        if (key) byName.set(key, item);
-      });
-
-      const checkedIn = [];
-      const notCheckedOut = [];
-      const absent = [];
-      const leave = [];
-      const markedNames = new Set();
-
-      byName.forEach((item, name) => {
-        markedNames.add(name);
-        const st = String(item.status || "").trim().toLowerCase();
-        if (st === "absent") {
-          absent.push(name);
-        } else if (st === "leave") {
-          leave.push(name);
-        } else if (item.checkIn) {
-          const outPart = session === "Evening" && item.checkOut ? ` | Out: ${item.checkOut}` : "";
-          checkedIn.push(`${name} — ${item.checkIn}${outPart}`);
-          if (!item.checkOut) {
-            notCheckedOut.push(`${name} (In: ${item.checkIn})`);
-          }
-        } else {
-          markedNames.delete(name);
-        }
-      });
-
-      const notCheckedIn = allNames.filter((n) => !markedNames.has(n));
-      const formatList = (arr) => (arr.length ? arr.map((x) => `- ${x}`) : ["- None"]);
-
-      const lines = [
-        `*${session} Attendance Report - ${todayLabel}*`,
-        "",
-        `*Checked In (${checkedIn.length}):*`,
-        ...formatList(checkedIn),
-        ...(session === "Evening"
-          ? [
-              "",
-              `*Not Checked Out (${notCheckedOut.length}):*`,
-              ...formatList(notCheckedOut)
-            ]
-          : []),
-        "",
-        `*Not Checked In (${notCheckedIn.length}):*`,
-        ...formatList(notCheckedIn),
-
-        `*Absent (${absent.length}):*`,
-        ...formatList(absent),
-        "",
-        `*Leave (${leave.length}):*`,
-        ...formatList(leave)
-      ];
-
-      const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
-    window.open(waUrl, "_blank");
-    });    
-
-    document.getElementById("pendingOutBtn").addEventListener("click", async () => {
-      const res = await fetch(`${SCRIPT_URL}?mode=today`);
-      const data = await res.json();
-      const entries = Array.isArray(data.entries) ? data.entries : [];
-
-      const byName = new Map();
-      entries.forEach((item) => {
-        const key = String(item.name || "").trim();
-        if (key) byName.set(key, item);
-      });
-
-      const pendingOut = [];
-      byName.forEach((item, name) => {
-        const st = String(item.status || "").trim().toLowerCase();
-        if (st === "present" && item.checkIn && !item.checkOut) {
-          pendingOut.push(`${name} (Checked In: ${item.checkIn})`);
-        }
-      });
-
-      const todayLabel = new Date().toLocaleDateString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      });
-
-      const lines = [
-        `*Pending Check-Out Reminder - ${todayLabel}*`,
-        "",
-        ...(pendingOut.length
-          ? [
-              "Checked in today but forgot to check out:",
-              ...pendingOut.map((item, i) => `${i + 1}. ${item}`),
-              "",
-              "Please complete your Check-Out:",
-              "https://prakashwatter-attendance.github.io/Tracker/"
-            ]
-          : ["All checked-in staff have checked out today."])
-      ];
-
-      const waUrl = "https://wa.me" + "/?text=" + encodeURIComponent(lines.join("\n"));
-      window.open(waUrl, "_blank");
-    });
- document.getElementById("hrSaveBtn").addEventListener("click", async () => {
-      const pin = document.getElementById("hrPin").value.trim();
-      const name = document.getElementById("hrName").value.trim();
-      const fixType = document.getElementById("hrFixType").value;
-      const customTime = document.getElementById("hrTime").value.trim();
-      const location = document.getElementById("hrLocation").value;
-      const hrStatus = document.getElementById("hrStatus");
-
-      if (!pin || !name) {
-        hrStatus.textContent = "Enter HR PIN and select Employee Name.";
-        hrStatus.style.color = "#dc2626";
-        return;
-      }
-
-            hrStatus.textContent = "Applying correction...";
-      hrStatus.style.color = "#374151";
-
-      try {
-        await fetch(SCRIPT_URL, {
-          method: "POST",
-          mode: "no-cors",
-          body: JSON.stringify({
-            mode: "hr_fix",
-            pin,
-            name,
-            fixType,
-            customTime,
-            location
-          })
-        });
-        hrStatus.textContent = `Request sent for ${name}. Refreshing list...`;
-        hrStatus.style.color = "#15803d";
-        document.getElementById("hrPin").value = "";
-        document.getElementById("hrName").value = "";
-        document.getElementById("hrTime").value = "";
-        document.getElementById("hrLocation").value = "";
-        setTimeout(loadToday, 1200);
-      } catch {
-        hrStatus.textContent = "Could not apply correction. Try again.";
-        hrStatus.style.color = "#dc2626";
-      }
-    });
-loadNames();
-    loadToday();
-  </script>
-<script>
-  if (new URLSearchParams(window.location.search).get("admin") === "prakash2026") {
-    document.querySelectorAll(".adminOnly").forEach((el) => {
-      el.style.display = "block";
-    });
-  }
-</script>
-</body>
-</html>
-
-
+        renderGroup("checkedInTitle", "checkedInList", "Came to Work (Total Checked In)", checkedIn);
+        renderGroup("notCheckedOutTitle", "notCheckedOutList", "Still Working (Not Checked Out)", notCheckedOut);
+        renderGroup("checkedOutTitle", "checkedOutList", "Finished Work (Checked Out)", checkedOut);
+renderGroup("nightShiftTitle", "nightShiftList", "Night Shift", nightShift);
+renderGroup("leaveTitle", "leaveList", "Leave", leave);
+renderGroup("absentTitle", "absentList", absentLabel, absent);
+} catch (err) {
+showMessage("Could not load live tracking. Please click Refresh.", true);
+} finally {
+refreshBtn.disabled = false;
+refreshBtn.textContent = "Refresh";
+}
+}
+function getCurrentGps() {
+return new Promise(function (resolve) {
+if (!navigator.geolocation) {
+resolve({ gpsLink: "", lat: "", lng: "" });
+return;
+}
+navigator.geolocation.getCurrentPosition(
+function (pos) {
+const lat = pos.coords.latitude.toFixed(6);
+const lng = pos.coords.longitude.toFixed(6);
+resolve({
+gpsLink: "google.com" + lat + "," + lng,
+lat: lat,
+lng: lng
+});
+},
+function () {
+resolve({ gpsLink: "", lat: "", lng: "" });
+},
+{ enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+);
+});
+}
+submitBtn.addEventListener("click", async function () {
+const name = employeeEl.value.trim();
+const action = actionEl.value.trim();
+const site = siteEl.value.trim();
+if (!name || !action || !site) {
+showMessage("Please select Employee Name, Action, and Work Location.", true);
+return;
+}
+submitBtn.disabled = true;
+submitBtn.textContent = "Submitting...";
+try {
+const gps = await getCurrentGps();
+const payload = {
+name: name,
+employeeName: name,
+action: action,
+status: action,
+workLocation: site,
+location: site,
+gpsLink: gps.gpsLink,
+lat: gps.lat,
+lng: gps.lng
+};
+const res = await fetch(SCRIPT_URL, {
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify(payload)
+});
+const out = await res.json();
+if (!out.ok) {
+showMessage(out.error || "Could not save attendance.", true);
+} else {
+showMessage("✓ " + out.status + " — Confirmed (" + name + " • " + site + " • " + out.time + ")", false);
+await loadTracking();
+}
+} catch (err) {
+showMessage("Submission failed. Please check internet and try again.", true);
+} finally {
+submitBtn.disabled = false;
+submitBtn.textContent = "Verify My Attendance";
+}
+});
+refreshBtn.addEventListener("click", loadTracking);
+loadTracking();
