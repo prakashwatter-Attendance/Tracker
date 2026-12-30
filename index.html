@@ -6,37 +6,40 @@
   <title>Staff Attendance TrackerV3</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 20px 14px; background: #F1F5F9; color: #0F172A; }
-    .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    .card { background: #FFFFFF; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .sub { margin: 0 0 18px; font-size: 13px; color: #64748B; }
-    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
-    select, button { width: 100%; padding: 11px 12px; border-radius: 8px; font-size: 14px; }
+    body { margin: 0; padding: 18px 14px; background: #F1F5F9; color: #0F172A; }
+    .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #FFFFFF; border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+    h1 { margin: 0 0 2px; font-size: 20px; }
+    .sub { margin: 0 0 14px; font-size: 13px; color: #64748B; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: end; }
+    label { display: block; font-size: 12px; font-weight: 600; margin: 0 0 5px; color: #334155; }
+    select, button { width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
     select { border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; }
-    button.primary { margin-top: 16px; border: none; background: #4F46E5; color: #FFFFFF; font-weight: 600; cursor: pointer; }
+    button.primary { border: none; background: #4F46E5; color: #FFFFFF; font-weight: 600; cursor: pointer; }
     button.primary:disabled { opacity: 0.65; cursor: wait; }
     .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
     .msg.ok { display: block; background: #DCFCE7; color: #166534; }
     .msg.err { display: block; background: #FEE2E2; color: #991B1B; }
     .track-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
     .track-title { font-size: 15px; font-weight: 700; margin: 0; }
-    .refresh-btn { width: auto; padding: 6px 12px; font-size: 12px; font-weight: 600; border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A; cursor: pointer; }
-    .group { border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
-    .group:last-child { margin-bottom: 0; }
-    .group h3 { margin: 0; padding: 8px 12px; font-size: 13px; font-weight: 600; }
-    .g-in h3 { background: #DBEAFE; color: #1E40AF; }
-    .g-duty h3 { background: #E0F2FE; color: #0369A1; }
+    .refresh-btn { width: auto; padding: 6px 14px; font-size: 12px; font-weight: 600; border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A; cursor: pointer; }
+    .groups-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+    .group { border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; background: #FFFFFF; }
+    .group h3 { margin: 0; padding: 8px 10px; font-size: 12px; font-weight: 600; }
     .g-out h3 { background: #DCFCE7; color: #166534; }
     .g-night h3 { background: #E0E7FF; color: #3730A3; }
     .g-leave h3 { background: #FEF3C7; color: #92400E; }
     .g-absent h3 { background: #FEE2E2; color: #991B1B; }
-    .list { margin: 0; padding: 6px 12px 10px; list-style: none; font-size: 13px; color: #334155; }
-    .list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #F1F5F9; }
+    .list { margin: 0; padding: 6px 10px 8px; list-style: none; font-size: 13px; color: #334155; max-height: 220px; overflow-y: auto; }
+    .list li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px dashed #F1F5F9; }
     .list li:last-child { border-bottom: none; }
     .list li .emp-name { font-weight: 500; color: #0F172A; }
-    .list li .emp-time { font-size: 12px; color: #64748B; white-space: nowrap; }
+    .list li .emp-time { font-size: 11px; color: #64748B; white-space: nowrap; }
     .empty { font-size: 13px; color: #64748B; }
+    @media (min-width: 900px) {
+      .form-grid { grid-template-columns: 1.3fr 1fr 1fr 1.1fr; }
+      .groups-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
   </style>
 </head>
 <body>
@@ -45,31 +48,40 @@
       <h1>Staff Attendance TrackerV3</h1>
       <p class="sub">Prakash Water Suppliers and Building Materials</p>
 
-      <label for="employee">Employee Name *</label>
-      <select id="employee">
-        <option value="">Choose</option>
-      </select>
+      <div class="form-grid">
+        <div>
+          <label for="employee">Employee Name *</label>
+          <select id="employee">
+            <option value="">Choose</option>
+          </select>
+        </div>
 
-      <label for="action">Action *</label>
-      <select id="action">
-        <option value="">Choose</option>
-        <option value="Check-In">Check-In</option>
-        <option value="Check-Out">Check-Out</option>
-        <option value="Night Shift In">Night Shift In</option>
-        <option value="Night Shift Out">Night Shift Out</option>
-        <option value="Leave">Leave</option>
-      </select>
+        <div>
+          <label for="action">Action *</label>
+          <select id="action">
+            <option value="">Choose</option>
+            <option value="Check-In">Check-In</option>
+            <option value="Check-Out">Check-Out</option>
+            <option value="Night Shift In">Night Shift In</option>
+            <option value="Night Shift Out">Night Shift Out</option>
+            <option value="Leave">Leave</option>
+          </select>
+        </div>
 
-      <label for="site">Work Location *</label>
-      <select id="site">
-        <option value="">Choose</option>
-        <option value="Main Office">Main Office</option>
-        <option value="2nd Office">2nd Office</option>
-        <option value="Tank">Tank</option>
-        <option value="Client site">Client site</option>
-      </select>
+        <div>
+          <label for="site">Work Location *</label>
+          <select id="site">
+            <option value="">Choose</option>
+            <option value="Main Office">Main Office</option>
+            <option value="2nd Office">2nd Office</option>
+            <option value="Tank">Tank</option>
+            <option value="Client site">Client site</option>
+          </select>
+        </div>
 
-      <button id="submitBtn" class="primary" type="button">Verify My Attendance</button>
+        <button id="submitBtn" class="primary" type="button">Verify My Attendance</button>
+      </div>
+
       <div id="statusMsg" class="msg"></div>
     </div>
 
@@ -79,40 +91,33 @@
         <button id="refreshBtn" class="refresh-btn" type="button">Refresh</button>
       </div>
 
-      <div class="group g-in">
-        <h3 id="checkedInTitle">Came to Work (Total Checked In) (0)</h3>
-        <ul id="checkedInList" class="list"></ul>
-      </div>
+      <div class="groups-grid">
+        <div class="group g-out">
+          <h3 id="checkedOutTitle">Finished Work (Checked Out) (0)</h3>
+          <ul id="checkedOutList" class="list"></ul>
+        </div>
 
-      <div class="group g-duty">
-        <h3 id="notCheckedOutTitle">Still Working (Not Checked Out) (0)</h3>
-        <ul id="notCheckedOutList" class="list"></ul>
-      </div>
+        <div class="group g-night">
+          <h3 id="nightShiftTitle">Night Shift (0)</h3>
+          <ul id="nightShiftList" class="list"></ul>
+        </div>
 
-      <div class="group g-out">
-        <h3 id="checkedOutTitle">Finished Work (Checked Out) (0)</h3>
-        <ul id="checkedOutList" class="list"></ul>
-      </div>
+        <div class="group g-leave">
+          <h3 id="leaveTitle">Leave (0)</h3>
+          <ul id="leaveList" class="list"></ul>
+        </div>
 
-      <div class="group g-night">
-        <h3 id="nightShiftTitle">Night Shift (0)</h3>
-        <ul id="nightShiftList" class="list"></ul>
-      </div>
-
-      <div class="group g-leave">
-        <h3 id="leaveTitle">Leave (0)</h3>
-        <ul id="leaveList" class="list"></ul>
-      </div>
-
-      <div class="group g-absent">
-        <h3 id="absentTitle">Absent (0)</h3>
-        <ul id="absentList" class="list"></ul>
+        <div class="group g-absent">
+          <h3 id="absentTitle">Absent (0)</h3>
+          <ul id="absentList" class="list"></ul>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE/exec";
+    const SCRIPT_URL = ["https", "://", "script.", "google", ".com", "/macros/s/", "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE", "/exec"].join("");
+
     const employeeEl = document.getElementById("employee");
     const actionEl = document.getElementById("action");
     const siteEl = document.getElementById("site");
@@ -205,8 +210,7 @@
           if (n) byKey[n.toLowerCase()] = rec;
         });
 
-        const checkedIn = [];
-        const notCheckedOut = [];
+        let activeInCount = 0;
         const checkedOut = [];
         const nightShift = [];
         const leave = [];
@@ -229,20 +233,15 @@
           } else if (isNight) {
             nightShift.push(formatEntry(rec, "night"));
           } else if (hasOut) {
-            checkedIn.push(formatEntry(rec, "in"));
             checkedOut.push(formatEntry(rec, "out"));
           } else {
-            checkedIn.push(formatEntry(rec, "in"));
-            notCheckedOut.push(formatEntry(rec, "in"));
+            activeInCount += 1;
           }
         });
-
-        const absentLabel = new Date().getHours() < 11 ? "Not Checked In / Absent" : "Absent";
-const submittedCount = checkedIn.length + nightShift.length + leave.length;
+const absentLabel = new Date().getHours() < 11 ? "Not Checked In / Absent" : "Absent";
+const submittedCount = activeInCount + checkedOut.length + nightShift.length + leave.length;
 document.getElementById("trackingTitle").textContent =
 "Today's Tracking — " + viewDate + " (" + submittedCount + "/" + staffList.length + ")";
-renderGroup("checkedInTitle", "checkedInList", "Came to Work (Total Checked In)", checkedIn);
-renderGroup("notCheckedOutTitle", "notCheckedOutList", "Still Working (Not Checked Out)", notCheckedOut);
 renderGroup("checkedOutTitle", "checkedOutList", "Finished Work (Checked Out)", checkedOut);
 renderGroup("nightShiftTitle", "nightShiftList", "Night Shift", nightShift);
 renderGroup("leaveTitle", "leaveList", "Leave", leave);
@@ -264,7 +263,7 @@ navigator.geolocation.getCurrentPosition(
 function (pos) {
 const lat = pos.coords.latitude.toFixed(6);
 const lng = pos.coords.longitude.toFixed(6);
-            const mapsUrl = ["https", "://", "www.", "google", ".com", "/maps?q=", lat, ",", lng].join("");
+const mapsUrl = ["https", "://", "www.", "google", ".com", "/maps?q=", lat, ",", lng].join("");
 resolve({ gpsLink: mapsUrl, lat: lat, lng: lng });
 },
 function () {
@@ -307,6 +306,9 @@ if (!out.ok) {
 showMessage(out.error || "Could not save attendance.", true);
 } else {
 showMessage("✓ " + out.status + " — Confirmed (" + name + " • " + site + " • " + out.time + ")", false);
+employeeEl.value = "";
+actionEl.value = "";
+siteEl.value = "";
 await loadTracking();
 }
 } catch (err) {
@@ -318,6 +320,6 @@ submitBtn.textContent = "Verify My Attendance";
 });
 refreshBtn.addEventListener("click", loadTracking);
 loadTracking();
-  </script>
+      </script>
 </body>
 </html>
