@@ -32,8 +32,10 @@
     .g-leave h3 { background: #FEF3C7; color: #92400E; }
     .g-absent h3 { background: #FEE2E2; color: #991B1B; }
     .list { margin: 0; padding: 6px 12px 10px; list-style: none; font-size: 13px; color: #334155; }
-    .list li { padding: 4px 0; border-bottom: 1px dashed #F1F5F9; }
+    .list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #F1F5F9; }
     .list li:last-child { border-bottom: none; }
+    .list li .emp-name { font-weight: 500; color: #0F172A; }
+    .list li .emp-time { font-size: 12px; color: #64748B; white-space: nowrap; }
     .empty { font-size: 13px; color: #64748B; }
   </style>
 </head>
@@ -110,8 +112,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE/exec";
-
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE/exec";
     const employeeEl = document.getElementById("employee");
     const actionEl = document.getElementById("action");
     const siteEl = document.getElementById("site");
@@ -154,9 +155,19 @@
         ul.appendChild(li);
         return;
       }
-      items.forEach(function (text) {
+      items.forEach(function (entry) {
         const li = document.createElement("li");
-        li.textContent = text;
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "emp-name";
+        nameSpan.textContent = typeof entry === "string" ? entry : entry.name;
+        li.appendChild(nameSpan);
+
+        if (entry && typeof entry === "object" && entry.time) {
+          const timeSpan = document.createElement("span");
+          timeSpan.className = "emp-time";
+          timeSpan.textContent = entry.time;
+          li.appendChild(timeSpan);
+        }
         ul.appendChild(li);
       });
     }
@@ -165,18 +176,15 @@
       const name = rec.name || rec.employeeName || "";
       const inTime = rec.checkIn || rec.checkInTime || "";
       const outTime = rec.checkOut || rec.checkOutTime || "";
-      const loc = rec.workLocation || rec.location || "";
-      const parts = [name];
-      if (mode === "out" && outTime) {
-        parts.push("Out " + outTime);
+      let timeText = "";
+      if (mode === "out") {
+        timeText = outTime ? "Out " + outTime : "";
       } else if (mode === "night") {
-        if (outTime) parts.push("Out " + outTime);
-        else if (inTime) parts.push("In " + inTime);
-      } else if (inTime) {
-        parts.push(inTime);
+        timeText = outTime ? "Out " + outTime : (inTime ? "In " + inTime : "");
+      } else {
+        timeText = inTime;
       }
-      if (loc) parts.push(loc);
-      return parts.join(" • ");
+      return { name: name, time: timeText };
     }
 
     async function loadTracking() {
@@ -230,13 +238,12 @@
         });
 
         const absentLabel = new Date().getHours() < 11 ? "Not Checked In / Absent" : "Absent";
-        const submittedCount = checkedIn.length + nightShift.length + leave.length;
-        document.getElementById("trackingTitle").textContent =
-          "Today's Tracking — " + viewDate + " (" + submittedCount + "/" + staffList.length + ")";
-
-        renderGroup("checkedInTitle", "checkedInList", "Came to Work (Total Checked In)", checkedIn);
-        renderGroup("notCheckedOutTitle", "notCheckedOutList", "Still Working (Not Checked Out)", notCheckedOut);
-        renderGroup("checkedOutTitle", "checkedOutList", "Finished Work (Checked Out)", checkedOut);
+const submittedCount = checkedIn.length + nightShift.length + leave.length;
+document.getElementById("trackingTitle").textContent =
+"Today's Tracking — " + viewDate + " (" + submittedCount + "/" + staffList.length + ")";
+renderGroup("checkedInTitle", "checkedInList", "Came to Work (Total Checked In)", checkedIn);
+renderGroup("notCheckedOutTitle", "notCheckedOutList", "Still Working (Not Checked Out)", notCheckedOut);
+renderGroup("checkedOutTitle", "checkedOutList", "Finished Work (Checked Out)", checkedOut);
 renderGroup("nightShiftTitle", "nightShiftList", "Night Shift", nightShift);
 renderGroup("leaveTitle", "leaveList", "Leave", leave);
 renderGroup("absentTitle", "absentList", absentLabel, absent);
@@ -257,11 +264,8 @@ navigator.geolocation.getCurrentPosition(
 function (pos) {
 const lat = pos.coords.latitude.toFixed(6);
 const lng = pos.coords.longitude.toFixed(6);
-resolve({
-gpsLink: "google.com" + lat + "," + lng,
-lat: lat,
-lng: lng
-});
+            const mapsUrl = ["https", "://", "www.", "google", ".com", "/maps?q=", lat, ",", lng].join("");
+resolve({ gpsLink: mapsUrl, lat: lat, lng: lng });
 },
 function () {
 resolve({ gpsLink: "", lat: "", lng: "" });
