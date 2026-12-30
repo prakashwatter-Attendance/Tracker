@@ -26,6 +26,7 @@
     .groups-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
     .group { border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; background: #FFFFFF; }
     .group h3 { margin: 0; padding: 8px 10px; font-size: 12px; font-weight: 600; }
+    .g-in h3 { background: #DBEAFE; color: #1E40AF; }
     .g-out h3 { background: #DCFCE7; color: #166534; }
     .g-night h3 { background: #E0E7FF; color: #3730A3; }
     .g-leave h3 { background: #FEF3C7; color: #92400E; }
@@ -38,7 +39,7 @@
     .empty { font-size: 13px; color: #64748B; }
     @media (min-width: 900px) {
       .form-grid { grid-template-columns: 1.3fr 1fr 1fr 1.1fr; }
-      .groups-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .groups-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -92,6 +93,11 @@
       </div>
 
       <div class="groups-grid">
+        <div class="group g-in">
+          <h3 id="checkedInTitle">Came to Work (Checked In) (0)</h3>
+          <ul id="checkedInList" class="list"></ul>
+        </div>
+
         <div class="group g-out">
           <h3 id="checkedOutTitle">Finished Work (Checked Out) (0)</h3>
           <ul id="checkedOutList" class="list"></ul>
@@ -210,7 +216,7 @@
           if (n) byKey[n.toLowerCase()] = rec;
         });
 
-        let activeInCount = 0;
+        const checkedIn = [];
         const checkedOut = [];
         const nightShift = [];
         const leave = [];
@@ -231,17 +237,18 @@
           } else if (st === "absent") {
             absent.push(name);
           } else if (isNight) {
-            nightShift.push(formatEntry(rec, "night"));
-          } else if (hasOut) {
-            checkedOut.push(formatEntry(rec, "out"));
-          } else {
-            activeInCount += 1;
-          }
-        });
+nightShift.push(formatEntry(rec, "night"));
+} else if (hasOut) {
+checkedOut.push(formatEntry(rec, "out"));
+} else {
+checkedIn.push(formatEntry(rec, "in"));
+}
+});
 const absentLabel = new Date().getHours() < 11 ? "Not Checked In / Absent" : "Absent";
-const submittedCount = activeInCount + checkedOut.length + nightShift.length + leave.length;
+const submittedCount = checkedIn.length + checkedOut.length + nightShift.length + leave.length;
 document.getElementById("trackingTitle").textContent =
 "Today's Tracking — " + viewDate + " (" + submittedCount + "/" + staffList.length + ")";
+renderGroup("checkedInTitle", "checkedInList", "Came to Work (Checked In)", checkedIn);
 renderGroup("checkedOutTitle", "checkedOutList", "Finished Work (Checked Out)", checkedOut);
 renderGroup("nightShiftTitle", "nightShiftList", "Night Shift", nightShift);
 renderGroup("leaveTitle", "leaveList", "Leave", leave);
