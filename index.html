@@ -241,7 +241,7 @@ renderGroup("nightShiftTitle", "nightShiftList", "Night Shift", nightShift);
 renderGroup("leaveTitle", "leaveList", "Leave", leave);
 renderGroup("absentTitle", "absentList", absentLabel, absent);
 } catch (err) {
-showMessage("Could not load live tracking. Please click Refresh.", true);
+showMessage("Could not load live tracking: " + err.message, true);
 } finally {
 refreshBtn.disabled = false;
 refreshBtn.textContent = "Refresh";
