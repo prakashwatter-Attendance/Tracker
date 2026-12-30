@@ -110,7 +110,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://google.com";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE/exec";
 
     const employeeEl = document.getElementById("employee");
     const actionEl = document.getElementById("action");
@@ -167,8 +167,9 @@
       const outTime = rec.checkOut || rec.checkOutTime || "";
       const loc = rec.workLocation || rec.location || "";
       const parts = [name];
-      if (mode === "out" && outTime) parts.push("Out " + outTime);
-      else if (mode === "night") {
+      if (mode === "out" && outTime) {
+        parts.push("Out " + outTime);
+      } else if (mode === "night") {
         if (outTime) parts.push("Out " + outTime);
         else if (inTime) parts.push("In " + inTime);
       } else if (inTime) {
