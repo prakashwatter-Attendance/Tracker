@@ -230,7 +230,7 @@ return dd + "-" + mm + "-" + d.getFullYear();
 function fillEmployeeDropdown(staffList) {
 const current = employeeEl.value;
 const currentHr = hrNameEl.value;
-const optionsHtml = new Array('Choose');
+const optionsHtml = new Array('<option value="">Choose</option>');
 staffList.forEach(function (name) {
 const opt = document.createElement("option");
 opt.value = name;
