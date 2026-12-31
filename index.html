@@ -194,8 +194,11 @@
   </div>
 
   <script>
-    const SCRIPT_ID = "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE";
-    const SCRIPT_URL = "https://google.com" + SCRIPT_ID + "/exec";
+    const SCRIPT_URL = new Array(
+      "https", "://", "script.", "google", ".com", "/macros/s/",
+      "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE",
+      "/exec"
+    ).join("");
 
     const employeeEl = document.getElementById("employee");
     const hrNameEl = document.getElementById("hrName");
@@ -206,7 +209,7 @@
     const statusMsg = document.getElementById("statusMsg");
     const hrStatus = document.getElementById("hrStatus");
 
-    let latestTrackingData = { date: "", staff: [], records: [] };
+    let latestTrackingData = { date: "", staff: new Array(), records: new Array() };
 
     function showMessage(text, isError) {
       statusMsg.textContent = text;
@@ -219,7 +222,7 @@
     }
 
     function getTodayFallback() {
-      const d = new Date();
+const d = new Date();
 const dd = String(d.getDate()).padStart(2, "0");
 const mm = String(d.getMonth() + 1).padStart(2, "0");
 return dd + "-" + mm + "-" + d.getFullYear();
@@ -227,7 +230,7 @@ return dd + "-" + mm + "-" + d.getFullYear();
 function fillEmployeeDropdown(staffList) {
 const current = employeeEl.value;
 const currentHr = hrNameEl.value;
-const optionsHtml = ['Choose'];
+const optionsHtml = new Array('Choose');
 staffList.forEach(function (name) {
 const opt = document.createElement("option");
 opt.value = name;
@@ -280,18 +283,18 @@ timeText = inTime;
 return { name: name, time: timeText };
 }
 function parseAttendanceBuckets(data) {
-const staffList = Array.isArray(data.staff) ? data.staff : [];
-const records = Array.isArray(data.records) ? data.records : [];
+const staffList = Array.isArray(data.staff) ? data.staff : new Array();
+const records = Array.isArray(data.records) ? data.records : new Array();
 const byKey = {};
 records.forEach(function (rec) {
 const n = String(rec.name || rec.employeeName || "").trim();
 if (n) byKey[n.toLowerCase()] = rec;
 });
-const checkedIn = [];
-const checkedOut = [];
-const nightShift = [];
-const leave = [];
-const absent = [];
+const checkedIn = new Array();
+const checkedOut = new Array();
+const nightShift = new Array();
+const leave = new Array();
+const absent = new Array();
 staffList.forEach(function (name) {
 const rec = byKey[name.toLowerCase()];
 if (!rec) {
@@ -377,7 +380,7 @@ navigator.geolocation.getCurrentPosition(
 function (pos) {
 const lat = pos.coords.latitude.toFixed(6);
 const lng = pos.coords.longitude.toFixed(6);
-const mapsUrl = "google.com" + lat + "," + lng;
+const mapsUrl = new Array("https", "://", "www.", "google", ".com", "/maps?q=", lat, ",", lng).join("");
 resolve({ gpsLink: mapsUrl, lat: lat, lng: lng });
 },
 function () {
@@ -443,7 +446,7 @@ now.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12:
 const session = hourIst < 13 ? "Before Noon" : "End of Day";
 const dateStr = latestTrackingData.date || getTodayFallback();
 const fmt = function (arr) {
-return arr.length ? arr.map(function (x) { return "- " + x; }) : ["- None"];
+return arr.length ? arr.map(function (x) { return "- " + x; }) : new Array("- None");
 };
 const inLines = buckets.checkedIn.map(function (x) {
 return x.name + (x.inTime ? " (" + x.inTime + ")" : "");
@@ -454,25 +457,22 @@ return x.name + (x.inTime ? " (In: " + x.inTime : " (") + (x.outTime ? ", Out: "
 const nightLines = buckets.nightShift.map(function (x) {
 return x.name + (x.time ? " (" + x.time + ")" : "");
 });
-const lines = [
+const lines = new Array(
 "" + session + " Attendance Report - " + dateStr + "",
 "",
-"Checked In / Working (" + inLines.length + "):",
-...fmt(inLines),
-"",
-"Checked Out (" + outLines.length + "):",
-...fmt(outLines),
-"",
-"Night Shift (" + nightLines.length + "):",
-...fmt(nightLines),
-"",
-"Leave (" + buckets.leave.length + "):",
-...fmt(buckets.leave),
-"",
-"" + (hourIst < 13 ? "Not Checked In" : "Absent") + " (" + buckets.absent.length + "):",
-...fmt(buckets.absent)
-];
-const waUrl = "wa.me" + encodeURIComponent(lines.join("\n"));
+"Checked In / Working (" + inLines.length + "):"
+).concat(
+fmt(inLines),
+new Array("", "Checked Out (" + outLines.length + "):"),
+fmt(outLines),
+new Array("", "Night Shift (" + nightLines.length + "):"),
+fmt(nightLines),
+new Array("", "Leave (" + buckets.leave.length + "):"),
+fmt(buckets.leave),
+new Array("", "" + (hourIst < 13 ? "Not Checked In" : "Absent") + " (" + buckets.absent.length + "):"),
+fmt(buckets.absent)
+);
+const waUrl = new Array("https", "://", "wa.", "me", "/?text=", encodeURIComponent(lines.join("\n"))).join("");
 window.open(waUrl, "_blank");
 });
 // NOT CHECKED OUT REMINDER
@@ -483,20 +483,18 @@ const dateStr = latestTrackingData.date || getTodayFallback();
 const pendingList = buckets.checkedIn.map(function (x, i) {
 return (i + 1) + ". " + x.name + (x.inTime ? " (In: " + x.inTime + ")" : "");
 });
-const lines = [
-"Pending Check-Out Reminder - " + dateStr + "",
-"",
-...(pendingList.length
-? [
-"Checked in today but not yet checked out:",
-...pendingList,
-"",
-"Please complete your Check-Out:",
-"github.io"
-]
-: ["All checked-in staff have completed Check-Out today."])
-];
-const waUrl = "wa.me" + encodeURIComponent(lines.join("\n"));
+const siteUrl = new Array("https", "://", "prakashwatter-attendance.", "github.", "io", "/Tracker/").join("");
+let lines = new Array("Pending Check-Out Reminder - " + dateStr + "", "");
+if (pendingList.length) {
+lines = lines.concat(
+new Array("Checked in today but not yet checked out:"),
+pendingList,
+new Array("", "Please complete your Check-Out:", siteUrl)
+);
+} else {
+lines.push("All checked-in staff have completed Check-Out today.");
+}
+const waUrl = new Array("https", "://", "wa.", "me", "/?text=", encodeURIComponent(lines.join("\n"))).join("");
 window.open(waUrl, "_blank");
 });
 // HR CORRECTION SUBMIT
