@@ -194,7 +194,8 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://google.com";
+    const SCRIPT_ID = "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE";
+    const SCRIPT_URL = "https://google.com" + SCRIPT_ID + "/exec";
 
     const employeeEl = document.getElementById("employee");
     const hrNameEl = document.getElementById("hrName");
@@ -219,8 +220,8 @@
 
     function getTodayFallback() {
       const d = new Date();
-      const dd = String(d.getDate()).padStart(2, "0");
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
+const dd = String(d.getDate()).padStart(2, "0");
+const mm = String(d.getMonth() + 1).padStart(2, "0");
 return dd + "-" + mm + "-" + d.getFullYear();
 }
 function fillEmployeeDropdown(staffList) {
@@ -327,7 +328,14 @@ time: formatEntry(rec, "in").time
 });
 }
 });
-return { staffList: staffList, checkedIn: checkedIn, checkedOut: checkedOut, nightShift: nightShift, leave: leave, absent: absent };
+return {
+staffList: staffList,
+checkedIn: checkedIn,
+checkedOut: checkedOut,
+nightShift: nightShift,
+leave: leave,
+absent: absent
+};
 }
 async function loadTracking() {
 refreshBtn.disabled = true;
@@ -484,7 +492,7 @@ const lines = [
 ...pendingList,
 "",
 "Please complete your Check-Out:",
-"https://prakashwatter-attendance.github.io/Tracker/"
+"github.io"
 ]
 : ["All checked-in staff have completed Check-Out today."])
 ];
