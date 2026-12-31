@@ -13,8 +13,8 @@
     .sub { margin: 0 0 14px; font-size: 13px; color: #64748B; }
     .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: end; }
     label { display: block; font-size: 12px; font-weight: 600; margin: 0 0 5px; color: #334155; }
-    select, button { width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
-    select { border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; }
+    select, input, button { width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+    select, input { border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; }
     button.primary { border: none; background: #4F46E5; color: #FFFFFF; font-weight: 600; cursor: pointer; }
     button.primary:disabled { opacity: 0.65; cursor: wait; }
     .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
@@ -37,14 +37,26 @@
     .list li .emp-name { font-weight: 500; color: #0F172A; }
     .list li .emp-time { font-size: 11px; color: #64748B; white-space: nowrap; }
     .empty { font-size: 13px; color: #64748B; }
+
+    .adminOnly { display: none; }
+    .admin-btn-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .btn-wa { border: none; background: #16A34A; color: #FFFFFF; font-weight: 600; cursor: pointer; }
+    .btn-remind { border: none; background: #D97706; color: #FFFFFF; font-weight: 600; cursor: pointer; }
+    .btn-hr { border: none; background: #B45309; color: #FFFFFF; font-weight: 600; cursor: pointer; }
+    .btn-hr:disabled { opacity: 0.65; cursor: wait; }
+    .hr-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; align-items: end; }
+
     @media (min-width: 900px) {
       .form-grid { grid-template-columns: 1.3fr 1fr 1fr 1.1fr; }
       .groups-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .admin-btn-grid { grid-template-columns: 1fr 1fr; }
+      .hr-grid { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <!-- EMPLOYEE ATTENDANCE FORM -->
     <div class="card">
       <h1>Staff Attendance TrackerV3</h1>
       <p class="sub">Prakash Water Suppliers and Building Materials</p>
@@ -86,6 +98,16 @@
       <div id="statusMsg" class="msg"></div>
     </div>
 
+    <!-- ADMIN WHATSAPP SHARE PANEL (Hidden unless ?admin=prakash2026) -->
+    <div class="card adminOnly">
+      <h2 class="track-title" style="margin-bottom:10px;">Admin Daily Share (WhatsApp)</h2>
+      <div class="admin-btn-grid">
+        <button id="waBtn" class="btn-wa" type="button">Share Today's Status on WhatsApp (Before Noon / End of Day)</button>
+        <button id="pendingOutBtn" class="btn-remind" type="button">Share Not Checked Out Reminder</button>
+      </div>
+    </div>
+
+    <!-- LIVE TRACKING BOARD -->
     <div class="card">
       <div class="track-head">
         <h2 id="trackingTitle" class="track-title">Today's Tracking (0/0)</h2>
@@ -119,140 +141,217 @@
         </div>
       </div>
     </div>
+
+    <!-- ADMIN HR CORRECTION PANEL (Hidden unless ?admin=prakash2026) -->
+    <div class="card adminOnly">
+      <details open>
+        <summary style="font-size:15px;font-weight:700;cursor:pointer;">HR Correction (PIN Required)</summary>
+        <div class="hr-grid">
+          <div>
+            <label for="hrPin">HR PIN *</label>
+            <input id="hrPin" type="password" inputmode="numeric" placeholder="Enter HR PIN" />
+          </div>
+
+          <div>
+            <label for="hrName">Employee Name *</label>
+            <select id="hrName">
+              <option value="">Choose</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="hrFixType">Correction *</label>
+            <select id="hrFixType">
+              <option value="present">Set Present / Fix Check-In</option>
+              <option value="absent">Set Absent</option>
+              <option value="leave">Set Leave</option>
+              <option value="clear_checkout">Clear Check-Out</option>
+              <option value="delete_today">Delete Today's Entry</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="hrTime">Check-In Time (optional, e.g. 09:15 AM)</label>
+            <input id="hrTime" type="text" placeholder="09:15 AM" />
+          </div>
+
+          <div>
+            <label for="hrLocation">Work Location (optional)</label>
+            <select id="hrLocation">
+              <option value="">Keep existing</option>
+              <option value="Main Office">Main Office</option>
+              <option value="2nd Office">2nd Office</option>
+              <option value="Tank">Tank</option>
+              <option value="Client site">Client site</option>
+            </select>
+          </div>
+
+          <button id="hrSaveBtn" class="btn-hr" type="button">Apply HR Correction</button>
+        </div>
+        <div id="hrStatus" class="msg"></div>
+      </details>
+    </div>
   </div>
 
   <script>
-    const SCRIPT_URL = ["https", "://", "script.", "google", ".com", "/macros/s/", "AKfycbwk2a1eXKDpbnGyW6MH1rESKjGJmu9NmO0XZ6jpu5Vt5aRzm9-HUVx62LCEdB6KSbE", "/exec"].join("");
+    const SCRIPT_URL = "https://google.com";
 
     const employeeEl = document.getElementById("employee");
+    const hrNameEl = document.getElementById("hrName");
     const actionEl = document.getElementById("action");
     const siteEl = document.getElementById("site");
     const submitBtn = document.getElementById("submitBtn");
     const refreshBtn = document.getElementById("refreshBtn");
     const statusMsg = document.getElementById("statusMsg");
+    const hrStatus = document.getElementById("hrStatus");
+
+    let latestTrackingData = { date: "", staff: [], records: [] };
 
     function showMessage(text, isError) {
       statusMsg.textContent = text;
       statusMsg.className = "msg " + (isError ? "err" : "ok");
     }
 
+    function showHrMessage(text, isError) {
+      hrStatus.textContent = text;
+      hrStatus.className = "msg " + (isError ? "err" : "ok");
+    }
+
     function getTodayFallback() {
       const d = new Date();
       const dd = String(d.getDate()).padStart(2, "0");
       const mm = String(d.getMonth() + 1).padStart(2, "0");
-      return dd + "-" + mm + "-" + d.getFullYear();
-    }
-
-    function fillEmployeeDropdown(staffList) {
-      const current = employeeEl.value;
-      employeeEl.innerHTML = '<option value="">Choose</option>';
-      staffList.forEach(function (name) {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        employeeEl.appendChild(opt);
-      });
-      if (current) employeeEl.value = current;
-    }
-
-    function renderGroup(titleId, listId, label, items) {
-      document.getElementById(titleId).textContent = label + " (" + items.length + ")";
-      const ul = document.getElementById(listId);
-      ul.innerHTML = "";
-      if (!items.length) {
-        const li = document.createElement("li");
-        li.className = "empty";
-        li.textContent = "None";
-        ul.appendChild(li);
-        return;
-      }
-      items.forEach(function (entry) {
-        const li = document.createElement("li");
-        const nameSpan = document.createElement("span");
-        nameSpan.className = "emp-name";
-        nameSpan.textContent = typeof entry === "string" ? entry : entry.name;
-        li.appendChild(nameSpan);
-
-        if (entry && typeof entry === "object" && entry.time) {
-          const timeSpan = document.createElement("span");
-          timeSpan.className = "emp-time";
-          timeSpan.textContent = entry.time;
-          li.appendChild(timeSpan);
-        }
-        ul.appendChild(li);
-      });
-    }
-
-    function formatEntry(rec, mode) {
-      const name = rec.name || rec.employeeName || "";
-      const inTime = rec.checkIn || rec.checkInTime || "";
-      const outTime = rec.checkOut || rec.checkOutTime || "";
-      let timeText = "";
-      if (mode === "out") {
-        timeText = outTime ? "Out " + outTime : "";
-      } else if (mode === "night") {
-        timeText = outTime ? "Out " + outTime : (inTime ? "In " + inTime : "");
-      } else {
-        timeText = inTime;
-      }
-      return { name: name, time: timeText };
-    }
-
-    async function loadTracking() {
-      refreshBtn.disabled = true;
-      refreshBtn.textContent = "Loading...";
-      try {
-        const res = await fetch(SCRIPT_URL + "?t=" + Date.now(), { cache: "no-store" });
-        const data = await res.json();
-
-        const viewDate = data.date || getTodayFallback();
-        const staffList = Array.isArray(data.staff) ? data.staff : [];
-        fillEmployeeDropdown(staffList);
-
-        const records = Array.isArray(data.records) ? data.records : [];
-        const byKey = {};
-        records.forEach(function (rec) {
-          const n = String(rec.name || rec.employeeName || "").trim();
-          if (n) byKey[n.toLowerCase()] = rec;
-        });
-
-        const checkedIn = [];
-        const checkedOut = [];
-        const nightShift = [];
-        const leave = [];
-        const absent = [];
-
-        staffList.forEach(function (name) {
-          const rec = byKey[name.toLowerCase()];
-          if (!rec) {
-            absent.push(name);
-            return;
-          }
-          const st = String(rec.sheetStatus || rec.status || "").trim().toLowerCase();
-          const isNight = Boolean(rec.isNightShift) || st.indexOf("night") !== -1;
-          const hasOut = Boolean(rec.checkOut || rec.checkOutTime || st.indexOf("out") !== -1);
-
-          if (st === "leave") {
-            leave.push(name);
-          } else if (st === "absent") {
-            absent.push(name);
-          } else if (isNight) {
-nightShift.push(formatEntry(rec, "night"));
-} else if (hasOut) {
-checkedOut.push(formatEntry(rec, "out"));
+return dd + "-" + mm + "-" + d.getFullYear();
+}
+function fillEmployeeDropdown(staffList) {
+const current = employeeEl.value;
+const currentHr = hrNameEl.value;
+const optionsHtml = ['Choose'];
+staffList.forEach(function (name) {
+const opt = document.createElement("option");
+opt.value = name;
+opt.textContent = name;
+optionsHtml.push(opt.outerHTML);
+});
+employeeEl.innerHTML = optionsHtml.join("");
+hrNameEl.innerHTML = optionsHtml.join("");
+if (current) employeeEl.value = current;
+if (currentHr) hrNameEl.value = currentHr;
+}
+function renderGroup(titleId, listId, label, items) {
+document.getElementById(titleId).textContent = label + " (" + items.length + ")";
+const ul = document.getElementById(listId);
+ul.innerHTML = "";
+if (!items.length) {
+const li = document.createElement("li");
+li.className = "empty";
+li.textContent = "None";
+ul.appendChild(li);
+return;
+}
+items.forEach(function (entry) {
+const li = document.createElement("li");
+const nameSpan = document.createElement("span");
+nameSpan.className = "emp-name";
+nameSpan.textContent = typeof entry === "string" ? entry : entry.name;
+li.appendChild(nameSpan);
+if (entry && typeof entry === "object" && entry.time) {
+const timeSpan = document.createElement("span");
+timeSpan.className = "emp-time";
+timeSpan.textContent = entry.time;
+li.appendChild(timeSpan);
+}
+ul.appendChild(li);
+});
+}
+function formatEntry(rec, mode) {
+const name = rec.name || rec.employeeName || "";
+const inTime = rec.checkIn || rec.checkInTime || "";
+const outTime = rec.checkOut || rec.checkOutTime || "";
+let timeText = "";
+if (mode === "out") {
+timeText = outTime ? "Out " + outTime : "";
+} else if (mode === "night") {
+timeText = outTime ? "Out " + outTime : (inTime ? "In " + inTime : "");
 } else {
-checkedIn.push(formatEntry(rec, "in"));
+timeText = inTime;
+}
+return { name: name, time: timeText };
+}
+function parseAttendanceBuckets(data) {
+const staffList = Array.isArray(data.staff) ? data.staff : [];
+const records = Array.isArray(data.records) ? data.records : [];
+const byKey = {};
+records.forEach(function (rec) {
+const n = String(rec.name || rec.employeeName || "").trim();
+if (n) byKey[n.toLowerCase()] = rec;
+});
+const checkedIn = [];
+const checkedOut = [];
+const nightShift = [];
+const leave = [];
+const absent = [];
+staffList.forEach(function (name) {
+const rec = byKey[name.toLowerCase()];
+if (!rec) {
+absent.push(name);
+return;
+}
+const st = String(rec.sheetStatus || rec.status || "").trim().toLowerCase();
+const isNight = Boolean(rec.isNightShift) || st.indexOf("night") !== -1;
+const hasOut = Boolean(rec.checkOut || rec.checkOutTime || st.indexOf("out") !== -1);
+if (st === "leave") {
+leave.push(name);
+} else if (st === "absent") {
+absent.push(name);
+} else if (isNight) {
+nightShift.push({
+name: name,
+inTime: rec.checkIn || rec.checkInTime || "",
+outTime: rec.checkOut || rec.checkOutTime || "",
+time: formatEntry(rec, "night").time
+});
+} else if (hasOut) {
+checkedOut.push({
+name: name,
+inTime: rec.checkIn || rec.checkInTime || "",
+outTime: rec.checkOut || rec.checkOutTime || "",
+time: formatEntry(rec, "out").time
+});
+} else {
+checkedIn.push({
+name: name,
+inTime: rec.checkIn || rec.checkInTime || "",
+outTime: "",
+time: formatEntry(rec, "in").time
+});
 }
 });
+return { staffList: staffList, checkedIn: checkedIn, checkedOut: checkedOut, nightShift: nightShift, leave: leave, absent: absent };
+}
+async function loadTracking() {
+refreshBtn.disabled = true;
+refreshBtn.textContent = "Loading...";
+try {
+const res = await fetch(SCRIPT_URL + "?t=" + Date.now(), { cache: "no-store" });
+const data = await res.json();
+latestTrackingData = data;
+const viewDate = data.date || getTodayFallback();
+const buckets = parseAttendanceBuckets(data);
+fillEmployeeDropdown(buckets.staffList);
 const absentLabel = new Date().getHours() < 11 ? "Not Checked In / Absent" : "Absent";
-const submittedCount = checkedIn.length + checkedOut.length + nightShift.length + leave.length;
+const submittedCount =
+buckets.checkedIn.length +
+buckets.checkedOut.length +
+buckets.nightShift.length +
+buckets.leave.length;
 document.getElementById("trackingTitle").textContent =
-"Today's Tracking — " + viewDate + " (" + submittedCount + "/" + staffList.length + ")";
-renderGroup("checkedInTitle", "checkedInList", "Came to Work (Checked In)", checkedIn);
-renderGroup("checkedOutTitle", "checkedOutList", "Finished Work (Checked Out)", checkedOut);
-renderGroup("nightShiftTitle", "nightShiftList", "Night Shift", nightShift);
-renderGroup("leaveTitle", "leaveList", "Leave", leave);
-renderGroup("absentTitle", "absentList", absentLabel, absent);
+"Today's Tracking — " + viewDate + " (" + submittedCount + "/" + buckets.staffList.length + ")";
+renderGroup("checkedInTitle", "checkedInList", "Came to Work (Checked In)", buckets.checkedIn);
+renderGroup("checkedOutTitle", "checkedOutList", "Finished Work (Checked Out)", buckets.checkedOut);
+renderGroup("nightShiftTitle", "nightShiftList", "Night Shift", buckets.nightShift);
+renderGroup("leaveTitle", "leaveList", "Leave", buckets.leave);
+renderGroup("absentTitle", "absentList", absentLabel, buckets.absent);
 } catch (err) {
 showMessage("Could not load live tracking: " + err.message, true);
 } finally {
@@ -270,7 +369,7 @@ navigator.geolocation.getCurrentPosition(
 function (pos) {
 const lat = pos.coords.latitude.toFixed(6);
 const lng = pos.coords.longitude.toFixed(6);
-const mapsUrl = ["https", "://", "www.", "google", ".com", "/maps?q=", lat, ",", lng].join("");
+const mapsUrl = "google.com" + lat + "," + lng;
 resolve({ gpsLink: mapsUrl, lat: lat, lng: lng });
 },
 function () {
@@ -325,8 +424,128 @@ submitBtn.disabled = false;
 submitBtn.textContent = "Verify My Attendance";
 }
 });
+// WHATSAPP STATUS SHARE (BEFORE NOON / END OF DAY)
+document.getElementById("waBtn").addEventListener("click", async function () {
+await loadTracking();
+const buckets = parseAttendanceBuckets(latestTrackingData);
+const now = new Date();
+const hourIst = Number(
+now.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false })
+);
+const session = hourIst < 13 ? "Before Noon" : "End of Day";
+const dateStr = latestTrackingData.date || getTodayFallback();
+const fmt = function (arr) {
+return arr.length ? arr.map(function (x) { return "- " + x; }) : ["- None"];
+};
+const inLines = buckets.checkedIn.map(function (x) {
+return x.name + (x.inTime ? " (" + x.inTime + ")" : "");
+});
+const outLines = buckets.checkedOut.map(function (x) {
+return x.name + (x.inTime ? " (In: " + x.inTime : " (") + (x.outTime ? ", Out: " + x.outTime + ")" : ")");
+});
+const nightLines = buckets.nightShift.map(function (x) {
+return x.name + (x.time ? " (" + x.time + ")" : "");
+});
+const lines = [
+"" + session + " Attendance Report - " + dateStr + "",
+"",
+"Checked In / Working (" + inLines.length + "):",
+...fmt(inLines),
+"",
+"Checked Out (" + outLines.length + "):",
+...fmt(outLines),
+"",
+"Night Shift (" + nightLines.length + "):",
+...fmt(nightLines),
+"",
+"Leave (" + buckets.leave.length + "):",
+...fmt(buckets.leave),
+"",
+"" + (hourIst < 13 ? "Not Checked In" : "Absent") + " (" + buckets.absent.length + "):",
+...fmt(buckets.absent)
+];
+const waUrl = "wa.me" + encodeURIComponent(lines.join("\n"));
+window.open(waUrl, "_blank");
+});
+// NOT CHECKED OUT REMINDER
+document.getElementById("pendingOutBtn").addEventListener("click", async function () {
+await loadTracking();
+const buckets = parseAttendanceBuckets(latestTrackingData);
+const dateStr = latestTrackingData.date || getTodayFallback();
+const pendingList = buckets.checkedIn.map(function (x, i) {
+return (i + 1) + ". " + x.name + (x.inTime ? " (In: " + x.inTime + ")" : "");
+});
+const lines = [
+"Pending Check-Out Reminder - " + dateStr + "",
+"",
+...(pendingList.length
+? [
+"Checked in today but not yet checked out:",
+...pendingList,
+"",
+"Please complete your Check-Out:",
+"https://prakashwatter-attendance.github.io/Tracker/"
+]
+: ["All checked-in staff have completed Check-Out today."])
+];
+const waUrl = "wa.me" + encodeURIComponent(lines.join("\n"));
+window.open(waUrl, "_blank");
+});
+// HR CORRECTION SUBMIT
+document.getElementById("hrSaveBtn").addEventListener("click", async function () {
+const pin = document.getElementById("hrPin").value.trim();
+const name = hrNameEl.value.trim();
+const fixType = document.getElementById("hrFixType").value;
+const customTime = document.getElementById("hrTime").value.trim();
+const location = document.getElementById("hrLocation").value;
+if (!pin || !name) {
+showHrMessage("Please enter HR PIN and select Employee Name.", true);
+return;
+}
+const btn = document.getElementById("hrSaveBtn");
+btn.disabled = true;
+btn.textContent = "Applying...";
+try {
+const res = await fetch(SCRIPT_URL, {
+method: "POST",
+headers: { "Content-Type": "text/plain;charset=utf-8" },
+body: JSON.stringify({
+mode: "hr_fix",
+pin: pin,
+name: name,
+employeeName: name,
+fixType: fixType,
+customTime: customTime,
+location: location,
+workLocation: location
+})
+});
+const out = await res.json();
+if (!out.ok) {
+showHrMessage(out.error || "HR correction rejected. Check PIN.", true);
+} else {
+showHrMessage("✓ " + (out.message || "HR Correction applied for " + name + "."), false);
+document.getElementById("hrPin").value = "";
+hrNameEl.value = "";
+document.getElementById("hrTime").value = "";
+document.getElementById("hrLocation").value = "";
+await loadTracking();
+}
+} catch (err) {
+showHrMessage("Could not apply HR correction: " + err.message, true);
+} finally {
+btn.disabled = false;
+btn.textContent = "Apply HR Correction";
+}
+});
+// UNLOCK ADMIN PANELS ONLY FOR ?admin=prakash2026
+if (new URLSearchParams(window.location.search).get("admin") === "prakash2026") {
+document.querySelectorAll(".adminOnly").forEach(function (el) {
+el.style.display = "block";
+});
+}
 refreshBtn.addEventListener("click", loadTracking);
 loadTracking();
-      </script>
+          </script>
 </body>
 </html>
