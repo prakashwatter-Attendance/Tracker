@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Staff Attendance TrackerV3</title>
+    <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1E3A5F">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 18px 14px; background: #F1F5F9; color: #0F172A; }
@@ -60,7 +63,9 @@
     <div class="card">
       <h1>Staff Attendance TrackerV3</h1>
       <p class="sub">Prakash Water Suppliers and Building Materials</p>
-
+            <button id="installBtn" type="button" style="background:#1E3A5F; color:#fff; border:none; font-weight:600; cursor:pointer; margin-bottom:12px;">
+        Install Attendance App
+      </button>
       <div class="form-grid">
         <div>
           <label for="employee">Employee Name *</label>
@@ -553,5 +558,31 @@ el.style.display = "block";
 refreshBtn.addEventListener("click", loadTracking);
 loadTracking();
           </script>
+ <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      } else {
+        alert("To install: tap browser menu (⋮) → Add to Home screen → Install (on iPhone: Share → Add to Home Screen).");
+      }
+    });
+  </script>
 </body>
 </html>
+
